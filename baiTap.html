@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Game Lái Xe</title>
+    <style>
+        canvas {
+            border: 2px solid black;
+            display: block;
+            margin: auto;
+            background: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+<canvas id="gameCanvas" width="600" height="400"></canvas>
+<p style="text-align:center;font-size:18px;">Điểm số: <span id="score">0</span></p>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Tạo ảnh xe
+    const carImg = new Image();
+    carImg.src = "https://upload.wikimedia.org/wikipedia/en/a/a6/Pok%C3%A9mon_Pikachu_art.png";
+
+
+    let car = {
+        x: canvas.width / 2 - 25,
+        y: canvas.height - 80,
+        w: 50,
+        h: 80,
+        speed: 2,
+        dx: 0,
+        dy: -2, // mặc định đi lên
+    };
+
+    let score = 0;
+    let obstacles = [];
+    let rewards = [];
+    let gameOver = false;
+
+    // Tạo chướng ngại vật ngẫu nhiên
+    function createObstacle() {
+        let size = 20;
+        let x = Math.random() * (canvas.width - size);
+        let y = Math.random() * (canvas.height - size);
+        obstacles.push({x, y, w: size, h: size});
+    }
+
+    // Tạo phần thưởng ngẫu nhiên
+    function createReward() {
+        let size = 40;
+        let x = Math.random() * (canvas.width - size);
+        let y = Math.random() * (canvas.height - size);
+        rewards.push({x, y, w: size, h: size});
+    }
+
+
+    function drawCar() {
+        ctx.drawImage(carImg, car.x, car.y, car.w, car.h);
+    }
+
+
+    function drawObstacles() {
+        ctx.fillStyle = "red";
+        obstacles.forEach(obs => {
+            ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+        });
+    }
+
+
+    function drawRewards() {
+        ctx.fillStyle = "gold";
+        rewards.forEach(rew => {
+            ctx.beginPath();
+            ctx.arc(rew.x + rew.w/2, rew.y + rew.h/2, rew.w/2, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+
+
+    function moveCar() {
+        car.x += car.dx;
+        car.y += car.dy;
+        
+        if (car.x < 0) car.x = 0;
+        if (car.x + car.w > canvas.width) car.x = canvas.width - car.w;
+        if (car.y < 0) car.y = 0;
+        if (car.y + car.h > canvas.height) car.y = canvas.height - car.h;
+    }
+
+
+    function checkCollisions() {
+        for (let obs of obstacles) {
+            if (car.x < obs.x + obs.w &&
+                car.x + car.w > obs.x &&
+                car.y < obs.y + obs.h &&
+                car.y + car.h > obs.y) {
+                gameOver = true;
+                alert("Game Over! Điểm số: " + score);
+                document.location.reload();
+            }
+        }
+
+        for (let i = 0; i < rewards.length; i++) {
+            let rew = rewards[i];
+            if (car.x < rew.x + rew.w &&
+                car.x + car.w > rew.x &&
+                car.y < rew.y + rew.h &&
+                car.y + car.h > rew.y) {
+                score += 10;
+                document.getElementById("score").innerText = score;
+                rewards.splice(i, 1); // xóa phần thưởng
+            }
+        }
+    }
+
+    function update() {
+        if (gameOver) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        drawCar();
+        drawObstacles();
+        drawRewards();
+
+        moveCar();
+        checkCollisions();
+
+        requestAnimationFrame(update);
+    }
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowUp") {
+            car.dx = 0; car.dy = -car.speed;
+        } else if (e.key === "ArrowDown") {
+            car.dx = 0; car.dy = car.speed;
+        } else if (e.key === "ArrowLeft") {
+            car.dx = -car.speed; car.dy = 0;
+        } else if (e.key === "ArrowRight") {
+            car.dx = car.speed; car.dy = 0;
+        } else if (e.ctrlKey) {
+            car.speed = 5;
+        }
+    });
+
+    document.addEventListener("keyup", (e) => {
+        if (!e.ctrlKey) {
+            car.speed = 2;
+        }
+    });
+
+    for (let i = 0; i < 5; i++) createObstacle();
+    for (let i = 0; i < 5; i++) createReward();
+
+    carImg.onload = () => {
+        update();
+    };
+</script>
+</body>
+</html>
